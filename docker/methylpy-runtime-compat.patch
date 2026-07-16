@@ -1,0 +1,21 @@
+--- a/methylpy/utilities.py
++++ b/methylpy/utilities.py
+@@ -17,7 +17,7 @@
+ def get_executable_version(exec_name):
+     try:
+         out = subprocess.check_output(shlex.split(exec_name+" --version"))
+-        out = out.decode("utf-8")
++        out = out.decode("utf-8", errors="replace")
+     except:
+         print_error("Failed to run %s\n" %(exec_name))
+     first_line = out.split("\n")[0]
+--- a/methylpy/rms.cpp
++++ b/methylpy/rms.cpp
+@@ -85,6 +85,7 @@
+ 	}
+     *stat = pow((*stat / (ncol*nrow)),0.5);
+ 
++    return 0;
+ }
+ float calculate_rms_pvalue(float stat,int num_sims,int total,vector< vector<float> > exp_prob, int num_sig_tests, int* num_positive_tests, int* num_sims_run,int seed=-1){
+ 	//calculate p-value

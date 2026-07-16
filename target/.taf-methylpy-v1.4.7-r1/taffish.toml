@@ -1,0 +1,50 @@
+[package]
+name = "methylpy"
+kind = "tool"
+version = "1.4.7"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/methylpy"
+
+[command]
+name = "taf-methylpy"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/methylpy:1.4.7-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64,linux/arm64"
+
+[meta]
+domain = "bio"
+categories = ["epigenomics", "bisulfite-sequencing", "DNA-methylation", "DMR", "NOMe-seq"]
+keywords = ["methylpy", "WGBS", "MethylC-seq", "bisulfite sequencing", "DNA methylation", "NOMe-seq", "DMR", "allc", "Bowtie", "Bowtie 2", "minimap2", "Picard"]
+description = "Complete methylpy 1.4.7 runtime for bisulfite/NOMe-seq alignment, methylation calling, allc processing, BigWig export, and DMR discovery."
+
+[upstream]
+name = "methylpy"
+type = "pypi"
+repo = "yupenghe/methylpy"
+homepage = "https://github.com/yupenghe/methylpy"
+manual = "https://github.com/yupenghe/methylpy/blob/master/README.md"
+release_url = "https://pypi.org/project/methylpy/1.4.7/"
+downloads = "https://files.pythonhosted.org/packages/22/1f/fbcee6e88e48eec5878c042aac0ab9fa10f39e8a8eb1467606e68260a86d/methylpy-1.4.7.tar.gz"
+version = "1.4.7"
+license = "Apache-2.0"
+description = "Python pipeline for single- and paired-end bisulfite sequencing, NOMe-seq, allc processing, and differential methylation analysis."
+citation = "Schultz MD, He Y, Whitaker JW, et al. Human body epigenome maps reveal noncanonical DNA methylation variation. Nature. 2015;523:212-216."
+doi = "10.1038/nature14465"
+pmid = "26030523"
+watch = "manual"
+
+[smoke]
+backend = "docker"
+timeout = 900
+exist = ["methylpy", "python", "python3", "cutadapt", "bowtie", "bowtie-build", "bowtie2", "bowtie2-build", "minimap2", "samtools", "bgzip", "tabix", "java", "wigToBigWig", "sh", "grep", "gzip", "sort", "wc", "ldd"]
+test = ["/opt/methylpy/share/testdata/methylpy-smoke.sh identity", "/opt/methylpy/share/testdata/methylpy-smoke.sh build-reference-bowtie1", "/opt/methylpy/share/testdata/methylpy-smoke.sh build-reference-bowtie2", "/opt/methylpy/share/testdata/methylpy-smoke.sh build-reference-minimap2", "/opt/methylpy/share/testdata/methylpy-smoke.sh allc", "/opt/methylpy/share/testdata/methylpy-smoke.sh bigwig", "/opt/methylpy/share/testdata/methylpy-smoke.sh picard", "/opt/methylpy/share/testdata/methylpy-smoke.sh trim", "/opt/methylpy/share/testdata/methylpy-smoke.sh pipeline-se", "/opt/methylpy/share/testdata/methylpy-smoke.sh pipeline-pe", "/opt/methylpy/share/testdata/methylpy-smoke.sh dmr"]
