@@ -1,64 +1,49 @@
 # methylpy
 
-`methylpy` packages the methylpy bisulfite-sequencing analysis suite for TAFFISH.
+methylpy calls methylation from bisulfite sequencing reads and identifies differentially methylated regions across samples.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `methylpy`
-- command: `taf-methylpy`
-- kind: `tool`
-- version: `1.4.7-r1`
-- TAFFISH app license: Apache-2.0
-- upstream: <https://github.com/yupenghe/methylpy>
-- official release source: <https://pypi.org/project/methylpy/1.4.7/>
+**TAFFISH Tool** · `methylpy` · `1.4.7-r1` · [Upstream](https://github.com/yupenghe/methylpy) · [TAFFISH Hub](https://taffish.github.io/en/apps/methylpy/1.4.7-r1/)
 
-## What This App Packages
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-The image contains the official methylpy `1.4.7` PyPI source distribution and
-the complete local runtime used by its public commands. The GitHub repository's
-last tag is `1.2.9`, but the same upstream maintainer released newer versions on
-PyPI through `1.4.7`; the TAFFISH package therefore follows the official PyPI
-release rather than the stale Git tag series.
+## Installation
 
-The upstream DMR executable is rebuilt from `rms.cpp` for each target
-architecture. The image also supplies the alignment, trimming, BAM processing,
-duplicate-removal, compression/indexing, and BigWig conversion commands called
-by methylpy.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-## Scope
+Container platforms: `linux/amd64`, `linux/arm64`.
 
-This app supports:
+```sh
+taf update
+taf install methylpy 1.4.7-r1
+```
 
-- Bowtie 1, Bowtie 2, and minimap2 bisulfite-reference construction
-- single-end and paired-end bisulfite or NOMe-seq processing
-- trimming, alignment, BAM handling, optional Picard duplicate removal, and
-  methylation-state calling
-- allc merge, index, filter, binomial testing, annotation, and BigWig export
-- DMS/DMR discovery and DMR reidentification
-- compressed allc output plus optional bgzip/tabix indexing
-- direct Python imports for users of the upstream `methylpy` module API
+## Data and Databases
 
-This app does not include a genome, converted reference index, sequencing data,
-or project-specific methylation thresholds. Those inputs remain explicit and
-must be supplied by the user.
+### Resources, Databases, and Platform
 
-## Container Contents
+- native platforms: `linux/amd64` and `linux/arm64`
+- external database: none
+- user-supplied resources: genome FASTA, converted indexes, reads/BAM/allc data
+- runtime network: not required
+- temporary storage: potentially large; alignment and methylation calling can
+  create substantial split, SAM, BAM, mpileup, and sorting files
+- memory: study dependent; Picard's upstream default heap is 20 GB
 
-- `methylpy`: upstream command with all 13 public subcommands
-- `bowtie`, `bowtie-build`: Bowtie 1 alignment backend
-- `bowtie2`, `bowtie2-build`: default Bowtie 2 alignment backend
-- `minimap2`: long-read-capable alignment backend added in methylpy 1.3
-- `cutadapt`: read trimming backend
-- `samtools`: BAM manipulation, indexing, FASTA indexing, and mpileup
-- `bgzip`, `tabix`: blocked-gzip allc compression and indexing
-- `java`, `/picard.jar`: fixed Picard `3.4.0` runtime for duplicate removal
-- `wigToBigWig`: TAFFISH compatibility adapter for the exact three-argument
-  conversion interface used by methylpy
-- Python 3.11 with pinned NumPy, SciPy, pysam, cutadapt, and pyBigWig packages
+For large datasets, place the working directory and any backend-mounted temp
+directory on storage with sufficient free space. Production DMR runs may be
+CPU-intensive because permutation count is a direct analysis parameter.
 
-The compatibility adapter accepts sorted bedGraph, `variableStep` WIG, and
-`fixedStep` WIG and writes a standard BigWig through pyBigWig. It intentionally
-does not claim the unrelated optional flags of the standalone UCSC utility.
+## Quick Start
+
+Put the reference FASTA in `genome.fa` and create a writable `indexes/` directory.
+
+```sh
+taf-methylpy-v1.4.7-r1 methylpy build-reference  --input-files genome.fa  --output-prefix indexes/genome  --aligner bowtie2  --num-procs 8
+```
+
+Check `indexes/` for the two Bowtie 2 index prefixes, `genome_f` and `genome_r`.
 
 ## Usage
 
@@ -79,7 +64,7 @@ taf-methylpy methylpy single-end-pipeline --help
 taf-methylpy methylpy DMRfind --help
 ```
 
-### Build a converted reference
+#### Build a converted reference
 
 ```sh
 taf-methylpy methylpy build-reference \
@@ -93,7 +78,7 @@ This creates forward- and reverse-converted FASTA indexes with `_f` and `_r`
 prefixes. Select `bowtie`, `bowtie2`, or `minimap2` with `--aligner`, and use the
 same backend for reference construction and read processing.
 
-### Single-end processing
+#### Single-end processing
 
 ```sh
 taf-methylpy methylpy single-end-pipeline \
@@ -107,7 +92,7 @@ taf-methylpy methylpy single-end-pipeline \
   --num-procs 8
 ```
 
-### Paired-end processing
+#### Paired-end processing
 
 ```sh
 taf-methylpy methylpy paired-end-pipeline \
@@ -126,7 +111,7 @@ The pipeline defaults to trimming reads and generating allc output. Upstream
 boolean arguments take explicit values such as `--trim-reads False` rather than
 acting as flag-only switches.
 
-### Remove PCR duplicates
+#### Remove PCR duplicates
 
 Picard is available at the upstream default lookup path `/picard.jar`, so no
 extra mount or download is needed:
@@ -142,7 +127,7 @@ Upstream defaults `--java-options` to `-Xmx20g`. Override it when the container
 has less memory. Supplying `--path-to-picard /` is valid but unnecessary in this
 image.
 
-### Find DMRs
+#### Find DMRs
 
 ```sh
 taf-methylpy methylpy DMRfind \
@@ -157,7 +142,7 @@ For biological replicates, use `--sample-category` to assign samples to groups.
 `--num-sims`, coverage thresholds, distance limits, and significance settings
 are scientific parameters and should be chosen for the study design.
 
-### Convert allc to BigWig
+#### Convert allc to BigWig
 
 ```sh
 taf-methylpy methylpy allc-to-bigwig \
@@ -172,7 +157,7 @@ taf-methylpy methylpy allc-to-bigwig \
 result is a standard BigWig file; temporary bedGraph/chrom-size files are
 removed by methylpy after conversion.
 
-### Allc utilities
+#### Allc utilities
 
 ```sh
 taf-methylpy methylpy merge-allc --help
@@ -192,7 +177,17 @@ taf-methylpy bowtie2 --version
 taf-methylpy cutadapt --help
 ```
 
-## Inputs
+### TAFFISH help
+
+```sh
+taf-methylpy-v1.4.7-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/methylpy/1.4.7-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs
 
 | Input | Meaning | Notes |
 | --- | --- | --- |
@@ -202,7 +197,7 @@ taf-methylpy cutadapt --help
 | BAM | Coordinate-aligned input for standalone filters/calling | Reference FASTA and indexes may also be required. |
 | allc TSV/TSV.gz | Per-cytosine methylation calls | Keep files position-sorted for indexing and DMR work. |
 
-## Output Notes
+### Output Notes
 
 Pipeline outputs can include processed BAM files, mpileup intermediates, allc
 tables, allc indexes, trimming/alignment logs, and duplicate metrics. Exact
@@ -213,21 +208,86 @@ Use a trailing slash for `--path-to-output` and create the directory before
 running. Run from a mounted project directory so all durable results remain on
 the host.
 
-## Resources, Databases, and Platform
+## Technical Details
 
-- native platforms: `linux/amd64` and `linux/arm64`
-- external database: none
-- user-supplied resources: genome FASTA, converted indexes, reads/BAM/allc data
-- runtime network: not required
-- temporary storage: potentially large; alignment and methylation calling can
-  create substantial split, SAM, BAM, mpileup, and sorting files
-- memory: study dependent; Picard's upstream default heap is 20 GB
+Release: [v1.4.7-r1](https://github.com/taffish/methylpy/tree/v1.4.7-r1) · [Package manifest](https://github.com/taffish/methylpy/blob/36a686e8af12fe797aee64841f2e3d4ba08d1922/taffish.toml) · Image: `ghcr.io/taffish/methylpy:1.4.7-r1`
 
-For large datasets, place the working directory and any backend-mounted temp
-directory on storage with sufficient free space. Production DMR runs may be
-CPU-intensive because permutation count is a direct analysis parameter.
+<details>
+<summary>Package overview</summary>
 
-## Boundaries
+`methylpy` packages the methylpy bisulfite-sequencing analysis suite for TAFFISH.
+
+Package identity:
+
+- name: `methylpy`
+- command: `taf-methylpy`
+- kind: `tool`
+- version: `1.4.7-r1`
+- TAFFISH app license: Apache-2.0
+- upstream: <https://github.com/yupenghe/methylpy>
+- official release source: <https://pypi.org/project/methylpy/1.4.7/>
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+The image contains the official methylpy `1.4.7` PyPI source distribution and
+the complete local runtime used by its public commands. The GitHub repository's
+last tag is `1.2.9`, but the same upstream maintainer released newer versions on
+PyPI through `1.4.7`; the TAFFISH package therefore follows the official PyPI
+release rather than the stale Git tag series.
+
+The upstream DMR executable is rebuilt from `rms.cpp` for each target
+architecture. The image also supplies the alignment, trimming, BAM processing,
+duplicate-removal, compression/indexing, and BigWig conversion commands called
+by methylpy.
+
+</details>
+
+<details>
+<summary>Scope</summary>
+
+This app supports:
+
+- Bowtie 1, Bowtie 2, and minimap2 bisulfite-reference construction
+- single-end and paired-end bisulfite or NOMe-seq processing
+- trimming, alignment, BAM handling, optional Picard duplicate removal, and
+  methylation-state calling
+- allc merge, index, filter, binomial testing, annotation, and BigWig export
+- DMS/DMR discovery and DMR reidentification
+- compressed allc output plus optional bgzip/tabix indexing
+- direct Python imports for users of the upstream `methylpy` module API
+
+This app does not include a genome, converted reference index, sequencing data,
+or project-specific methylation thresholds. Those inputs remain explicit and
+must be supplied by the user.
+
+</details>
+
+<details>
+<summary>Container Contents</summary>
+
+- `methylpy`: upstream command with all 13 public subcommands
+- `bowtie`, `bowtie-build`: Bowtie 1 alignment backend
+- `bowtie2`, `bowtie2-build`: default Bowtie 2 alignment backend
+- `minimap2`: long-read-capable alignment backend added in methylpy 1.3
+- `cutadapt`: read trimming backend
+- `samtools`: BAM manipulation, indexing, FASTA indexing, and mpileup
+- `bgzip`, `tabix`: blocked-gzip allc compression and indexing
+- `java`, `/picard.jar`: fixed Picard `3.4.0` runtime for duplicate removal
+- `wigToBigWig`: TAFFISH compatibility adapter for the exact three-argument
+  conversion interface used by methylpy
+- Python 3.11 with pinned NumPy, SciPy, pysam, cutadapt, and pyBigWig packages
+
+The compatibility adapter accepts sorted bedGraph, `variableStep` WIG, and
+`fixedStep` WIG and writes a standard BigWig through pyBigWig. It intentionally
+does not claim the unrelated optional flags of the standalone UCSC utility.
+
+</details>
+
+<details>
+<summary>Boundaries</summary>
 
 - The image preserves upstream command behavior; it does not choose references,
   experimental groups, conversion controls, or statistical cutoffs.
@@ -248,21 +308,10 @@ CPU-intensive because permutation count is a direct analysis parameter.
 - Tiny smoke fixtures verify integration and deterministic file generation;
   they do not establish scientific correctness for a production methylome.
 
-## Troubleshooting
+</details>
 
-- `build-reference` and a pipeline must use the same `--aligner` and matching
-  `_f`/`_r` prefixes.
-- If Picard exits for lack of memory, pass a smaller value such as
-  `--java-options=-Xmx4g` that fits the available container memory.
-- If allc chromosomes do not match the FASTA index, review
-  `--remove-chr-prefix` and `--add-chr-prefix`.
-- If temporary storage fills, move the run to a larger mounted filesystem and
-  avoid `--keep-temp-files True` unless debugging.
-- Use `taf-methylpy methylpy <subcommand> ...`; a bare
-  `taf-methylpy <subcommand> ...` asks command mode to find an executable with
-  that subcommand name.
-
-## Testing
+<details>
+<summary>Testing</summary>
 
 Independent, offline smoke tests cover:
 
@@ -278,7 +327,27 @@ Independent, offline smoke tests cover:
 The Dockerfile uses a smaller QEMU-safe build-time subset; all runtime smoke
 entries are also designed to pass independently in fresh containers.
 
+</details>
+
+## Troubleshooting
+
+- `build-reference` and a pipeline must use the same `--aligner` and matching
+  `_f`/`_r` prefixes.
+- If Picard exits for lack of memory, pass a smaller value such as
+  `--java-options=-Xmx4g` that fits the available container memory.
+- If allc chromosomes do not match the FASTA index, review
+  `--remove-chr-prefix` and `--add-chr-prefix`.
+- If temporary storage fills, move the run to a larger mounted filesystem and
+  avoid `--keep-temp-files True` unless debugging.
+- Use `taf-methylpy methylpy <subcommand> ...`; a bare
+  `taf-methylpy <subcommand> ...` asks command mode to find an executable with
+  that subcommand name.
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: Apache-2.0.
 
 TAFFISH app packaging is Apache-2.0. Upstream methylpy is Apache-2.0. Picard is
 MIT; dependency notices and exact provenance are retained in the image under
@@ -290,3 +359,7 @@ Upstream asks users to cite:
 Schultz MD, He Y, Whitaker JW, et al. Human body epigenome maps reveal
 noncanonical DNA methylation variation. *Nature*. 2015;523:212-216.
 <https://doi.org/10.1038/nature14465> (PMID: 26030523).
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
