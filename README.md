@@ -8,6 +8,16 @@ methylpy calls methylation from bisulfite sequencing reads and identifies differ
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**methylpy 1.4.7** provides `methylpy` for methylation analysis. Put the program name before its subcommands, such as `DMRfind`. Companion commands can also be selected after the launcher.
+
+- **Read processing and mapping** include `cutadapt`, `bowtie`, `bowtie-build`, `bowtie2`, `bowtie2-build` and `minimap2`.
+- **Alignment and indexing** tools include `samtools`, `bgzip`, `tabix` and Picard 3.4.0 at `/picard.jar`.
+- **Track export** uses a `wigToBigWig` adapter for methylpy's three-argument interface. It supports only a subset of UCSC options.
+
+Reference genomes and indexes are separate inputs.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
